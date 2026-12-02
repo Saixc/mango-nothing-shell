@@ -1,0 +1,28 @@
+# Mango Nothing Shell
+
+A **Nothing OS + macOS inspired** desktop shell built 100% natively in **Quickshell (QML)** for **MangoWC**.
+
+## One-Click Install (Arch / Linux)
+```bash
+git clone https://github.com && cd mango-nothing-shell && ./install.sh
+```
+
+## NixOS (Home Manager Flake)
+```nix
+{
+  imports = [ inputs.mango-nothing-shell.homeManagerModules.default ];
+  programs.mangoNothingShell.enable = true;
+}
+```
+
+## Keybindings
+| Shortcut | Action |
+| :--- | :--- |
+| `Super + Space` | App Launcher |
+| `Super + A` | Control Center |
+| `Super + S` | Interactive Screenshot Menu |
+| `Super + Shift + S` | Quick Area Screenshot (Copy + Save) |
+| `Super + W` | Wallpaper Switcher |
+| `Super + .` | Emoji Picker |
+| `Super + Shift + V` | Clipboard History (Auto-Paste) |
+| `Super + Escape` | Power Menu |
