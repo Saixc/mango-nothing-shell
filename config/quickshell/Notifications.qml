@@ -14,7 +14,8 @@ Scope {
         titleText = title || "Notification"
         bodyText = body || ""
         if (img && img !== "") {
-            imgSrc = img.startsWith("file://") ? img : "file://" + img
+            let base = img.startsWith("file://") ? img : "file://" + img
+            imgSrc = base + "?t=" + Date.now()
         } else {
             imgSrc = ""
         }
