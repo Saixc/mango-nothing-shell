@@ -1,0 +1,2 @@
+#!/bin/sh
+awk -F= 'FNR==1{if(n&&e&&!nd)print n"|||"e"|||"ic;n=e=ic="";nd=0}/^Name=/{if(!n)n=$2}/^Exec=/{if(!e)e=$2}/^Icon=/{if(!ic)ic=$2}/^NoDisplay=true/{nd=1}END{if(n&&e&&!nd)print n"|||"e"|||"ic}' /usr/share/applications/*.desktop ~/.local/share/applications/*.desktop 2>/dev/null
