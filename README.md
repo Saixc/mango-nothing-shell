@@ -2,8 +2,6 @@
 
 A **Nothing OS + macOS inspired** desktop shell built 100% natively in **Quickshell (QML)** for **MangoWC**.
 
-> **Maintenance & Contributions:** This project is open-source under the MIT License. I am no longer actively adding new features myself—**all pull requests, forks, and community improvements are welcome!** I will test and merge incoming PRs.
-
 ## One-Click Install (Arch / Linux)
 ```bash
 git clone https://github.com && cd mango-nothing-shell && ./install.sh
