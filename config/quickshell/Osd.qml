@@ -1,13 +1,13 @@
-import QtQuick
+﻿import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Io
+import Quickshell.Services.Pipewire
 
 PanelWindow {
     id: osdWin
     anchors { bottom: true }
     margins { bottom: 56 }
-    implicitWidth: 260
+    implicitWidth: 268
     implicitHeight: 54
     visible: showing
     color: "transparent"
@@ -15,27 +15,41 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
 
+    PwObjectTracker { objects: [ Pipewire.defaultAudioSink ] }
+    readonly property var sink: Pipewire.defaultAudioSink
+    readonly property int volume: (sink && sink.audio) ? Math.round(sink.audio.volume * 100) : 0
+    readonly property bool muted: (sink && sink.audio) ? sink.audio.muted : false
+
     property bool showing: false
-    property int volume: -1
-    property bool muted: false
+    property color accentColor: "#ffffff"
+    property color glassColor: "#b80b0b12"
     property bool initialized: false
 
-    function trigger() {
-        volProc.forceShow = true
-        volProc.running = true
-    }
+    function trigger() { showPill() }
 
     function showPill() {
         showing = true
         pill.opacity = 1.0
+        pill.scale = 1.0
         hideTimer.restart()
     }
+
+    onVolumeChanged: {
+        if (initialized) showPill()
+        else if (sink && sink.ready) initialized = true
+    }
+    onMutedChanged: {
+        if (initialized) showPill()
+    }
+    Component.onCompleted: initDelay.start()
+    Timer { id: initDelay; interval: 400; onTriggered: osdWin.initialized = true }
 
     Timer {
         id: hideTimer
         interval: 1500
         onTriggered: {
             pill.opacity = 0.0
+            pill.scale = 0.94
             closeDelay.restart()
         }
     }
@@ -46,46 +60,17 @@ PanelWindow {
         onTriggered: osdWin.showing = false
     }
 
-    Process {
-        id: volProc
-        property bool forceShow: false
-        command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let txt = this.text.trim()
-                let m = txt.match(/Volume:\s*([0-9.]+)/)
-                let newVol = m ? Math.round(parseFloat(m[1]) * 100) : osdWin.volume
-                let newMute = txt.includes("[MUTED]")
-                let changed = (newVol !== osdWin.volume) || (newMute !== osdWin.muted)
-                osdWin.volume = newVol
-                osdWin.muted = newMute
-                if (osdWin.initialized && (changed || volProc.forceShow)) {
-                    osdWin.showPill()
-                }
-                osdWin.initialized = true
-                volProc.forceShow = false
-            }
-        }
-    }
-
-    Timer {
-        interval: 250
-        running: true
-        repeat: true
-        onTriggered: if (!volProc.running) volProc.running = true
-    }
-
-    Component.onCompleted: volProc.running = true
-
     Rectangle {
         id: pill
         anchors.fill: parent
         radius: 16
-        color: "#e6101018"
-        border.color: "#2effffff"
+        color: osdWin.glassColor
+        border.color: "#42ffffff"
         border.width: 1
         opacity: 0.0
+        scale: 0.94
         Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
         Row {
             anchors.centerIn: parent
@@ -93,15 +78,15 @@ PanelWindow {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: osdWin.muted || osdWin.volume <= 0 ? "  " : (osdWin.volume < 50 ? "  " : "  ")
+                text: (osdWin.muted || osdWin.volume <= 0) ? "\uf026" : (osdWin.volume < 50 ? "\uf027" : "\uf028")
                 color: osdWin.muted ? "#f38ba8" : "#ffffff"
                 font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 18
+                font.pixelSize: 17
             }
 
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 140
+                width: 146
                 height: 8
                 radius: 4
                 color: "#26ffffff"
@@ -112,7 +97,7 @@ PanelWindow {
                     width: osdWin.muted ? 0 : Math.min(parent.width, parent.width * (Math.max(0, osdWin.volume) / 100.0))
                     radius: 4
                     color: "#ffffff"
-                    Behavior on width { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                    Behavior on width { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                 }
             }
 

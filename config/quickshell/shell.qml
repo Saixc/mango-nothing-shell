@@ -1,55 +1,103 @@
-import QtQuick
+﻿import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Pipewire
+import Quickshell.Services.Mpris
 
-ShellRoot {
+Scope {
     id: root
-    property string activeMenu: "none"
+    property var pal: ({
+        primary: "#89b4fa",
+        onPrimary: "#0a0e17",
+        surface: "#db0c111b",
+        surfaceContainer: "#b8182234",
+        onSurface: "#e2eaf8",
+        onSurfaceMuted: "#8ca0c0",
+        outline: "#5889b4fa"
+    })
+
+    PwObjectTracker { objects: [ Pipewire.defaultAudioSink ] }
+    readonly property var sink: Pipewire.defaultAudioSink
+    readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
 
     IpcHandler {
         target: "shell"
-        function openLauncher() { root.toggle("launcher") }
-        function openEmoji() { root.toggle("emoji") }
-        function openClip() { root.toggle("clip") }
-        function openPower() { root.toggle("power") }
-        function openControl() { root.toggle("control") }
-        function openWallpaper() { root.toggle("wallpaper") }
-        function openScreenshot() { root.toggle("screenshot") }
-        function openShotConfirm() { root.activeMenu = "shot_confirm" }
-        function openShotDir() { root.activeMenu = "shot_dir" }
-        function quickShot() { launcherModule.quickShot() }
-        function notify(title, body, img) { notifModule.show(title, body, img || "") }
-        function showOsd() { osdModule.trigger() }
+        function openLauncher() { launcher.menuMode = "launcher" }
+        function openEmoji() { launcher.menuMode = "emoji" }
+        function openClip() { launcher.menuMode = "clip" }
+        function openWallpaper() { wp.open = true }
+        function openScreenshot() { shot.startCapture("area", launcher.shotSaveDir, false) }
+        function quickShot() { launcher.quickShot() }
+        function openPower() { launcher.menuMode = "power" }
+        function openControl() { cc.open = true }
+        function lockScreen() { lock.locked = true }
+        function triggerOsd() { osd.trigger() }
+        function showOsd() { osd.trigger() }
+        function volUp() {
+            if (root.sink && root.sink.audio) {
+                root.sink.audio.muted = false
+                root.sink.audio.volume = Math.min(1.0, root.sink.audio.volume + 0.05)
+            }
+            osd.trigger()
+        }
+        function volDown() {
+            if (root.sink && root.sink.audio) {
+                root.sink.audio.volume = Math.max(0.0, root.sink.audio.volume - 0.05)
+            }
+            osd.trigger()
+        }
+        function volMute() {
+            if (root.sink && root.sink.audio) {
+                root.sink.audio.muted = !root.sink.audio.muted
+            }
+            osd.trigger()
+        }
+        function mediaPlayPause() { if (root.player) root.player.togglePlaying() }
+        function mediaNext() { if (root.player) root.player.next() }
+        function mediaPrev() { if (root.player) root.player.previous() }
+        function notify(title: string, body: string, img: string) { notif.show(title, body, img) }
     }
 
-    function toggle(mode) {
-        activeMenu = (activeMenu === mode) ? "none" : mode
+    Wallpaper {
+        id: wp
+        onCloseRequested: wp.open = false
+        onPaletteUpdated: (newPal) => { root.pal = newPal }
     }
 
-    Wallpaper { id: wpModule; open: root.activeMenu === "wallpaper"; onCloseRequested: if (root.activeMenu === "wallpaper") root.activeMenu = "none" }
-    Notifications { id: notifModule }
-    Osd { id: osdModule }
-    Screenshot {
-        id: shotModule
-        notifTarget: notifModule
-        onCaptured: root.activeMenu = "shot_confirm"
-    }
     TopBar {
-        notif: notifModule
-        dndActive: ccModule.dnd
-        onOpenPower: root.toggle("power")
-        onOpenControl: root.toggle("control")
+        id: topBar
+        dndActive: cc.dnd
+        notif: notif
+        accentColor: root.pal.primary
+        glassColor: root.pal.surface
+        onOpenPower: { launcher.menuMode = "power" }
+        onOpenControl: cc.open = !cc.open
     }
+
     ControlCenter {
-        id: ccModule
-        open: root.activeMenu === "control"
-        onCloseRequested: if (root.activeMenu === "control") root.activeMenu = "none"
+        id: cc
+        accentColor: root.pal.primary
+        glassColor: root.pal.surface
+        onCloseRequested: cc.open = false
     }
+
+    Osd {
+        id: osd
+        accentColor: root.pal.primary
+        glassColor: root.pal.surface
+    }
+
+    Notifications { id: notif }
     LauncherPopup {
-        shotTarget: shotModule
-        notifTarget: notifModule
-        id: launcherModule
-        menuMode: (root.activeMenu !== "control" && root.activeMenu !== "wallpaper") ? root.activeMenu : "none"
-        onCloseRequested: root.activeMenu = "none"
+        id: launcher
+        notifTarget: notif
+        shotTarget: shot
+        onCloseRequested: launcher.menuMode = "none"
     }
+    Screenshot {
+        id: shot
+        notifTarget: notif
+        onShotClosed: shot.active = false
+    }
+    LockScreen { id: lock }
 }

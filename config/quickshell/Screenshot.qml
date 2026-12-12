@@ -36,7 +36,7 @@ PanelWindow {
     readonly property real selH: Math.abs(curY - startY)
 
     signal captured()
-    signal closed()
+    signal shotClosed()
 
     function startCapture(mode, dir, isQuick) {
         captureMode = mode
@@ -61,7 +61,7 @@ PanelWindow {
         dragging = false
         capturingClean = false
         active = false
-        closed()
+        shotClosed()
     }
 
     function finalizeGrab(x, y, w, h) {
@@ -107,7 +107,7 @@ PanelWindow {
                     let cmd = "DIR=\"" + dir + "\"; mkdir -p \"$DIR\" && OUT=\"$DIR/shot_$(date +%Y-%m-%d_%H-%M-%S).png\" && wl-copy < " + tmp + " && cp " + tmp + " \"$OUT\""
                     Quickshell.execDetached(["sh", "-c", cmd])
                     if (shotWin.notifTarget) shotWin.notifTarget.show("Screenshot Saved", "Saved & copied to " + shotWin.saveDir, tmp)
-                    shotWin.closed()
+                    shotWin.shotClosed()
                 } else {
                     shotWin.captured()
                 }

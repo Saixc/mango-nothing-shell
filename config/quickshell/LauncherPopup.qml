@@ -1,4 +1,4 @@
-import QtQuick
+﻿import QtQuick
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Wayland
@@ -44,6 +44,16 @@ PanelWindow {
     property var allItems: []
     property var filteredItems: []
     property var cachedEmojis: []
+    property var clipHistory: []
+    readonly property string liveClipboard: Quickshell.clipboardText
+    onLiveClipboardChanged: {
+        let t = liveClipboard
+        if (!t || t.trim().length === 0) return
+        let next = clipHistory.filter(x => x.raw !== t)
+        next.unshift({ label: t.replace(/\s+/g, " ").trim(), raw: t })
+        if (next.length > 100) next = next.slice(0, 100)
+        clipHistory = next
+    }
     property string shotSaveDir: "~/Pictures/Screenshots"
 
     function saveShotPrefs() {
@@ -167,9 +177,9 @@ PanelWindow {
         if (mode === "launcher") Quickshell.execDetached(["sh", "-c", "nohup " + item.cmd + " >/dev/null 2>&1 &"])
         else if (mode === "emoji") {
             let e = item.label.split(" ")[0]
-            Quickshell.execDetached(["sh", "-c", "printf \x27%s\x27 \"$1\" | wl-copy && sleep 0.12 && wtype \"$1\" 2>/dev/null", "sh", e])
+                    Quickshell.clipboardText = e
         } else if (mode === "clip") {
-            Quickshell.execDetached(["sh", "-c", "printf \x27%s\x27 \"$1\" | cliphist decode | wl-copy && sleep 0.12 && wtype -M ctrl v -m ctrl 2>/dev/null", "sh", item.raw])
+            Quickshell.clipboardText = item.raw
         } else if (mode === "screenshot") {
             if (shotTarget) {
                 let act = item.act
@@ -234,13 +244,14 @@ PanelWindow {
         }
     }
 
-    Process {
+    QtObject {
         id: clipLoader
-        command: ["sh", "-c", "cliphist list | head -n 150"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let d = this.text.split("\n").filter(l => l.trim().length > 0).map(l => ({ label: l.replace(/^[0-9]+\s+/, ""), raw: l }))
-                win.allItems = d; win.filteredItems = d
+        property bool running: false
+        onRunningChanged: {
+            if (running) {
+                win.allItems = win.clipHistory
+                win.filteredItems = win.clipHistory
+                running = false
             }
         }
     }
@@ -252,8 +263,8 @@ PanelWindow {
     }
 
     Rectangle {
-        width: 500; height: 320; radius: 9
-        color: "#820b0b12"; border.color: "#44ffffff"; border.width: 1
+        width: 500; height: 320; radius: 16
+        color: root.pal.surface; border.color: root.pal.outline; border.width: 1
         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
         anchors.bottomMargin: win.menuMode !== "none" ? 16 : -340
         opacity: win.menuMode !== "none" ? 1.0 : 0.0
@@ -320,3 +331,7 @@ PanelWindow {
         }
     }
 }
+
+
+
+
