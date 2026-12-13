@@ -26,7 +26,8 @@ Scope {
         function openEmoji() { launcher.menuMode = "emoji" }
         function openClip() { launcher.menuMode = "clip" }
         function openWallpaper() { wp.open = true }
-        function openScreenshot() { shot.startCapture("area", launcher.shotSaveDir, false) }
+        function openScreenshot() { launcher.menuMode = "screenshot" }
+        function openShotDir() { launcher.menuMode = "shot_dir" }
         function quickShot() { launcher.quickShot() }
         function openPower() { launcher.menuMode = "power" }
         function openControl() { cc.open = true }
@@ -61,7 +62,7 @@ Scope {
     Wallpaper {
         id: wp
         onCloseRequested: wp.open = false
-        onPaletteUpdated: (newPal) => { root.pal = newPal }
+        onPaletteUpdated: (newPal) => { root.pal = newPal; Quickshell.execDetached(["bash", (Quickshell.env("HOME") || "/tmp") + "/.config/quickshell/scripts/apply-theme", newPal.primary.toString(), newPal.surface.toString().replace(/^#[0-9a-f]{2}/, "#"), newPal.surfaceContainer.toString().replace(/^#[0-9a-f]{2}/, "#"), newPal.onSurface.toString()]) }
     }
 
     TopBar {
@@ -97,6 +98,7 @@ Scope {
     Screenshot {
         id: shot
         notifTarget: notif
+        onCaptured: launcher.menuMode = "shot_confirm"
         onShotClosed: shot.active = false
     }
     LockScreen { id: lock }

@@ -95,7 +95,7 @@ PanelWindow {
             let rh = Math.max(1, Math.round(shotWin.pendH))
             let rx = Math.max(0, Math.round(shotWin.pendX))
             let ry = Math.max(0, Math.round(shotWin.pendY))
-            cropBox.x = rx; cropBox.y = ry; cropBox.width = rw; cropBox.height = rh
+            cropBox.x = -10000; cropBox.y = -10000; cropBox.width = rw; cropBox.height = rh
             scInner.x = -rx; scInner.y = -ry
             cropBox.grabToImage(function(result) {
                 let tmp = "/tmp/qs_pending_shot.png"
@@ -104,7 +104,7 @@ PanelWindow {
                 shotWin.active = false
                 if (shotWin.quickMode) {
                     let dir = shotWin.saveDir.replace(/^~/, "$HOME")
-                    let cmd = "DIR=\"" + dir + "\"; mkdir -p \"$DIR\" && OUT=\"$DIR/shot_$(date +%Y-%m-%d_%H-%M-%S).png\" && wl-copy < " + tmp + " && cp " + tmp + " \"$OUT\""
+                    let cmd = "DIR=\"" + dir + "\"; mkdir -p \"$DIR\" && OUT=\"$DIR/shot_$(date +%Y-%m-%d_%H-%M-%S).png\" && wl-copy < " + tmp + " 2>/dev/null; cp " + tmp + " \"$OUT\""
                     Quickshell.execDetached(["sh", "-c", cmd])
                     if (shotWin.notifTarget) shotWin.notifTarget.show("Screenshot Saved", "Saved & copied to " + shotWin.saveDir, tmp)
                     shotWin.shotClosed()
@@ -119,14 +119,14 @@ PanelWindow {
         id: cropBox
         width: 100; height: 100
         clip: true
-        opacity: 0.01
-        z: -10
+        opacity: 1.0
+        z: 0
         ScreencopyView {
             id: scInner
             width: shotWin.width
             height: shotWin.height
             captureSource: Quickshell.screens[0]
-            live: false
+            live: shotWin.active
         }
     }
 

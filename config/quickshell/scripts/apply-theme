@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+PRI="$1"; SURF="$2"; CONT="$3"; TXT="$4"
+HEX="${PRI#\#}"
+sed -i "s/^focuscolor=.*/focuscolor=0x${HEX}ff/" ~/.config/mango/config.conf 2>/dev/null; mmsg dispatch reload_config >/dev/null 2>&1 &
+mkdir -p ~/.config/kitty ~/.config/gtk-3.0 ~/.config/gtk-4.0
+printf "foreground %s\nbackground %s\ncursor %s\nselection_background %s\nselection_foreground %s\nactive_border_color %s\n" "$TXT" "$SURF" "$PRI" "$PRI" "$SURF" "$PRI" > ~/.config/kitty/mns-theme.conf
+grep -q "mns-theme.conf" ~/.config/kitty/kitty.conf 2>/dev/null || echo "include mns-theme.conf" >> ~/.config/kitty/kitty.conf
+pkill -USR1 -x kitty 2>/dev/null &
+CSS="@define-color accent_color $PRI; @define-color accent_bg_color $PRI; @define-color window_bg_color $SURF; @define-color window_fg_color $TXT; @define-color view_bg_color $SURF; @define-color view_fg_color $TXT; @define-color headerbar_bg_color $CONT; @define-color headerbar_fg_color $TXT; @define-color card_bg_color $CONT; @define-color card_fg_color $TXT;"
+printf "%s\n" "$CSS" > ~/.config/gtk-3.0/gtk.css
+printf "%s\n" "$CSS" > ~/.config/gtk-4.0/gtk.css

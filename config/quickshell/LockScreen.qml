@@ -11,7 +11,8 @@ Scope {
 
     PamContext {
         id: pam
-        config: "login"
+        config: "xlock"
+        onResponseRequiredChanged: if (responseRequired) pam.respond(lockRoot.passwordText)
         onCompleted: (result) => {
             if (result === PamResult.Success) {
                 lockRoot.locked = false
@@ -75,7 +76,7 @@ Scope {
                                 if (pam.active) return
                                 lockRoot.statusMsg = "Unlocking..."
                                 pam.start()
-                                pam.respond(lockRoot.passwordText)
+                                
                             }
                         }
                     }

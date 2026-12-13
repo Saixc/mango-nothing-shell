@@ -1,2 +1,2 @@
-#!/bin/sh
-awk -F= 'FNR==1{if(n&&e&&!nd)print n"|||"e"|||"ic;n=e=ic="";nd=0}/^Name=/{if(!n)n=$2}/^Exec=/{if(!e)e=$2}/^Icon=/{if(!ic)ic=$2}/^NoDisplay=true/{nd=1}END{if(n&&e&&!nd)print n"|||"e"|||"ic}' /usr/share/applications/*.desktop ~/.local/share/applications/*.desktop 2>/dev/null
+#!/usr/bin/env bash
+awk -F= 'FNR==1{if(nm && ex && !nd) print nm "|||" ex "|||" ic; nm=ex=ic=""; nd=0} /^\[Desktop Entry\]/{in_de=1; next} /^\[/{in_de=0} in_de && /^Name=/{if(!nm) nm=$2} in_de && /^Exec=/{if(!ex) ex=$2} in_de && /^Icon=/{if(!ic) ic=$2} in_de && /^NoDisplay=true/{nd=1} END{if(nm && ex && !nd) print nm "|||" ex "|||" ic}' /run/current-system/sw/share/applications/*.desktop ~/.nix-profile/share/applications/*.desktop /etc/profiles/per-user/$USER/share/applications/*.desktop ~/.local/share/applications/*.desktop /usr/share/applications/*.desktop 2>/dev/null

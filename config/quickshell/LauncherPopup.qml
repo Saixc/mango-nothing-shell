@@ -220,7 +220,7 @@ PanelWindow {
 
     Process {
         id: appLoader
-        command: ["sh", "scripts/list-apps"]
+        command: ["sh", (Quickshell.env("HOME") || "/tmp") + "/.config/quickshell/scripts/list-apps"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let apps = this.text.split("\n").filter(l => l.includes("|||")).map(l => {
@@ -235,7 +235,7 @@ PanelWindow {
 
     Process {
         id: emojiLoader
-        command: ["sh", "-c", "cat scripts/emojis.txt"]
+        command: ["sh", "-c", "cat $HOME/.config/quickshell/scripts/emojis.txt"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let d = this.text.split("\n").filter(l => l.trim().length > 0).map(l => ({ label: l }))

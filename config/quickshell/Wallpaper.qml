@@ -85,8 +85,8 @@ Scope {
     PanelWindow {
         anchors { top: true; bottom: true; left: true; right: true }
         color: "#08080c"; WlrLayershell.layer: WlrLayer.Background; WlrLayershell.exclusionMode: ExclusionMode.Ignore
-        Image { id: bgBack; anchors.fill: parent; fillMode: wpRoot.fillMode; asynchronous: true }
-        Image { id: bgFront; anchors.fill: parent; fillMode: wpRoot.fillMode; asynchronous: true; Behavior on opacity { NumberAnimation { duration: 400 } } }
+        Image { id: bgBack; anchors.fill: parent; fillMode: wpRoot.fillMode; asynchronous: true; onStatusChanged: if (status === Image.Ready && bgFront.opacity < 0.5) colorSampler.requestPaint() }
+        Image { id: bgFront; anchors.fill: parent; fillMode: wpRoot.fillMode; asynchronous: true; onStatusChanged: if (status === Image.Ready) colorSampler.requestPaint(); Behavior on opacity { NumberAnimation { duration: 400 } } }
 
         Canvas {
             id: colorSampler
@@ -95,18 +95,18 @@ Scope {
             property string pendingUrl: ""
             onImageLoaded: requestPaint()
             onPaint: {
-                if (!pendingUrl || !isImageLoaded(pendingUrl)) return
+                let activeImg = bgFront; if (activeImg.status !== Image.Ready) return
                 let ctx = getContext("2d")
                 ctx.clearRect(0, 0, 24, 24)
-                ctx.drawImage(pendingUrl, 0, 0, 24, 24)
+                ctx.drawImage(activeImg, 0, 0, 24, 24)
                 let data = ctx.getImageData(0, 0, 24, 24).data
-                let bestR = 137, bestG = 180, bestB = 250, bestScore = -1
+                let bestR = 137, bestG = 180, bestB = 250, bestScore = -1, totalSat = 0, pxCount = 0
                 for (let i = 0; i < data.length; i += 4) {
                     let r = data[i], g = data[i + 1], b = data[i + 2]
                     let maxC = Math.max(r, g, b), minC = Math.min(r, g, b)
                     let sat = maxC === 0 ? 0 : (maxC - minC) / maxC
                     let lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
-                    let score = sat * 2.6 + (1.0 - Math.abs(lum - 0.50))
+                    totalSat += sat; pxCount++; totalSat += sat; pxCount++; let score = sat * 2.6 + (1.0 - Math.abs(lum - 0.50))
                     if (lum > 0.12 && lum < 0.90 && score > bestScore) {
                         bestScore = score; bestR = r; bestG = g; bestB = b
                     }
@@ -122,15 +122,15 @@ Scope {
                     else if (max === g1) h = ((b1 - r1) / d + 2) / 6.0
                     else h = ((r1 - g1) / d + 4) / 6.0
                 }
-                let primarySat = Math.max(0.45, Math.min(0.88, s))
-                let surfSat = Math.min(0.42, s * 0.55)
+                let isMono = (pxCount > 0 && (totalSat / pxCount) < 0.08); let primarySat = isMono ? 0.0 : Math.max(0.45, Math.min(0.88, s))
+                let surfSat = isMono ? 0.0 : Math.min(0.42, s * 0.55)
                 wpRoot.paletteUpdated({
                     primary: Qt.hsla(h, primarySat, 0.68, 1.0),
-                    onPrimary: Qt.hsla(h, 0.35, 0.08, 1.0),
+                    onPrimary: Qt.hsla(h, isMono ? 0.0 : 0.35, 0.08, 1.0),
                     surface: Qt.hsla(h, surfSat, 0.08, 0.86),
                     surfaceContainer: Qt.hsla(h, surfSat, 0.16, 0.72),
-                    onSurface: Qt.hsla(h, 0.25, 0.93, 1.0),
-                    onSurfaceMuted: Qt.hsla(h, 0.22, 0.68, 1.0),
+                    onSurface: Qt.hsla(h, isMono ? 0.0 : 0.25, 0.93, 1.0),
+                    onSurfaceMuted: Qt.hsla(h, isMono ? 0.0 : 0.22, 0.68, 1.0),
                     outline: Qt.hsla(h, primarySat, 0.65, 0.36)
                 })
             }
@@ -140,8 +140,8 @@ Scope {
     PanelWindow {
         visible: wpRoot.open || pa.running
         anchors { top: true; bottom: true; left: true; right: true }
-        color: "transparent"; WlrLayershell.layer: WlrLayer.Overlay; WlrLayershell.exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.keyboardFocus: wpRoot.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        color: "transparent"; WlrLayershell.layer: WlrLayer.Top; WlrLayershell.exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.keyboardFocus: wpRoot.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         Item { id: escItem; anchors.fill: parent; focus: wpRoot.open; Keys.onEscapePressed: wpRoot.closeRequested(); MouseArea { anchors.fill: parent; onClicked: wpRoot.closeRequested() } }
         onVisibleChanged: if (wpRoot.open) escItem.forceActiveFocus()
 
